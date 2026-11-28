@@ -94,7 +94,7 @@ public final class Diagnostics {
                 stdout=new String(out,java.nio.charset.StandardCharsets.UTF_8);stderr=new String(err,java.nio.charset.StandardCharsets.UTF_8);
             }
             int exit=process.exitValue();
-            if(exit!=0)return failed(name,"Process exited with code "+exit,log,errorLog,null);
+            if(exit!=0)return failed(name,"Process exited with code "+exit+stderrTail(stderr),log,errorLog,null);
             return new CommandResult(new DiagnosticReport.Check(name,true,(stdout+stderr).trim()),stdout,stderr,null);
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -124,6 +124,12 @@ public final class Diagnostics {
         if(stderrBytes!=null)detail+="; stderrBytes="+stderrBytes;
         if(exceptionClass!=null)detail+="; exceptionClass="+exceptionClass;
         return detail;
+    }
+    /** 非0終了の原因を利用者が読めるよう、stderrの末尾400文字を空白を詰めて返す。 */
+    static String stderrTail(String stderr) {
+        String value=stderr.strip().replaceAll("\\s+"," ");
+        if(value.isEmpty())return "";
+        return " (stderr: "+(value.length()>400?"…"+value.substring(value.length()-400):value)+")";
     }
     private static String byteCount(Path file) {
         if(file==null)return "unknown";

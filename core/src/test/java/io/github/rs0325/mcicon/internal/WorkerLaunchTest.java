@@ -78,7 +78,7 @@ class WorkerLaunchTest {
             var failure=assertThrows(McIconException.class,()->Diagnostics.workerJava(options,"image",21,new CancellationToken(),launch),mode);
             assertEquals("WORKER_JAVA_UNAVAILABLE",failure.code());
             assertTrue(failure.getMessage().contains("stdoutBytes="));assertTrue(failure.getMessage().contains("stderrBytes="));
-            assertFalse(failure.getMessage().contains("out detail"));assertFalse(failure.getMessage().contains("err detail"));
+            assertFalse(failure.getMessage().contains("out detail"));assertEquals(mode.equals("exit"),failure.getMessage().contains("exited with code 7 (stderr: err detail)"),failure.getMessage());
             if(mode.equals("exit")){assertTrue(failure.getMessage().contains("exited with code 7"),failure.getMessage());int lineBytes=System.lineSeparator().getBytes(java.nio.charset.StandardCharsets.UTF_8).length;assertTrue(failure.getMessage().contains("stdoutBytes="+(10+lineBytes)));assertTrue(failure.getMessage().contains("stderrBytes="+(10+lineBytes)));}
             if(mode.equals("overflow")){assertTrue(failure.getMessage().contains("response limit exceeded"),failure.getMessage());assertFalse(failure.getMessage().contains("supersecret"));assertFalse(failure.getMessage().contains("environment-secret"));assertFalse(failure.getMessage().contains("alice"));assertFalse(failure.getMessage().contains("XXXXX"));assertTrue(failure.getMessage().length()<1400);}
         }

@@ -20,4 +20,12 @@ class MemoryTest {
         assertEquals(List.of(),DockerTransport.ids(new byte[0]));assertEquals(List.of("a".repeat(64)),DockerTransport.ids(("a".repeat(64)+"\n").getBytes(StandardCharsets.US_ASCII)));
         assertThrows(IOException.class,()->DockerTransport.ids("short-id".getBytes(StandardCharsets.US_ASCII)));
     }
+    @Test void 失敗したclient操作はstderrの末尾を原因として示す() throws Exception {
+        assertDoesNotThrow(()->MacRuntime.requireZero(new Commands.Result(0,new byte[0],"warning".getBytes(StandardCharsets.UTF_8)),"guest owner照合"));
+        var failure=assertThrows(IOException.class,()->MacRuntime.requireZero(new Commands.Result(255,new byte[0],("head\n"+"x".repeat(500)+"\nssh: connect refused\n").getBytes(StandardCharsets.UTF_8)),"guest owner照合"));
+        assertTrue(failure.getMessage().startsWith("guest owner照合が失敗しました（exit 255、stderr: …"),failure.getMessage());
+        assertTrue(failure.getMessage().contains("x ssh: connect refused）"),failure.getMessage());assertFalse(failure.getMessage().contains("head"));
+        var silent=assertThrows(IOException.class,()->MacRuntime.requireZero(new Commands.Result(126,new byte[0],new byte[0]),"guest owner照合"));
+        assertTrue(silent.getMessage().startsWith("guest owner照合が失敗しました（exit 126）"),silent.getMessage());
+    }
 }
