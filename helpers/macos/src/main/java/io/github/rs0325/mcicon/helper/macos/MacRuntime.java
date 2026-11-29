@@ -6,6 +6,7 @@ import io.github.rs0325.mcicon.helper.HelperProtocol;
 import io.github.rs0325.mcicon.helper.LeaseFile;
 import java.io.*;
 import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.*;
 import java.util.*;
@@ -174,5 +175,9 @@ final class MacRuntime {
     }
     private Duration timeLeft() throws IOException {long left=preparationEnd-System.nanoTime();if(left<=0)throw failure("VM準備期限を超えました");return Duration.ofNanos(left);}
     IOException failure(String detail){return new IOException(detail+"。対象: "+cache.instance()+"。LIMA_HOME="+cache.limaHome()+" limactl delete vを実行し、cache "+cache.anchor()+" と状態ファイル "+cache.file()+" を削除して再試行してください");}
-    static void requireZero(Commands.Result result,String operation) throws IOException {if(result.exit()!=0)throw new IOException(operation+"が失敗しました（exit "+result.exit()+"）。helperの診断にある専用VMとcacheを確認してください");}
+    static void requireZero(Commands.Result result,String operation) throws IOException {
+        if(result.exit()==0)return;
+        String stderr=new String(result.stderr(),StandardCharsets.UTF_8).strip().replaceAll("\\s+"," ");if(stderr.length()>400)stderr="…"+stderr.substring(stderr.length()-400);
+        throw new IOException(operation+"が失敗しました（exit "+result.exit()+(stderr.isEmpty()?"":"、stderr: "+stderr)+"）。helperの診断にある専用VMとcacheを確認してください");
+    }
 }

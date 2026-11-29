@@ -141,8 +141,7 @@ public final class WorkerClient implements AutoCloseable,IconWorker {
         token.check();
         Process inspect;
         try {
-            inspect=launch.command(List.of("image","inspect",options.dockerImage(),"--format","{{.Id}}"))
-                    .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            inspect=launch.command(List.of("image","inspect",options.dockerImage(),"--format","{{.Id}}")).start();
         }catch(IOException failure){
             throw diagnosticIOException("Docker image inspection failed to start","unknown","0",failure);
         }
@@ -153,7 +152,7 @@ public final class WorkerClient implements AutoCloseable,IconWorker {
             try{output=inspect.getInputStream().readNBytes(1024);}
             catch(IOException failure){throw diagnosticIOException("Docker image inspection output failed",Integer.toString(inspect.exitValue()),"unknown",failure);}
             int exit=inspect.exitValue();
-            if(exit!=0)throw imageUnavailable("Docker image inspection exited unsuccessfully",exit,output.length,null);
+            if(exit!=0)throw imageUnavailable("Docker image inspection exited unsuccessfully"+Diagnostics.stderrTail(new String(inspect.getErrorStream().readNBytes(4096),StandardCharsets.UTF_8)),exit,output.length,null);
             String id=new String(output,StandardCharsets.UTF_8).trim();
             if(!id.matches("sha256:[0-9a-f]{64}")) {
                 String classification=output.length==1024?"Docker image inspection response limit reached":"Docker image ID format did not match";

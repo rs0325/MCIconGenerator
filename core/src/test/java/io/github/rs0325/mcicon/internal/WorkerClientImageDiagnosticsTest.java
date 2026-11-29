@@ -25,7 +25,8 @@ class WorkerClientImageDiagnosticsTest {
         assertTrue(nonzero.getMessage().contains("exited unsuccessfully"));
         assertTrue(nonzero.getMessage().contains("exitCode=17"));
         assertTrue(nonzero.getMessage().contains("stdoutBytes="+lineBytes("private-stdout")));
-        assertNoOutput(nonzero,"private-stdout","private-stderr","stderrBytes");
+        assertTrue(nonzero.getMessage().contains("exited unsuccessfully (stderr: private-stderr)"),nonzero.getMessage());
+        assertNoOutput(nonzero,"private-stdout","stderrBytes");
 
         McIconException malformed=inspect(options,launch("malformed"));
         assertEquals("DOCKER_IMAGE_UNAVAILABLE",malformed.code());
