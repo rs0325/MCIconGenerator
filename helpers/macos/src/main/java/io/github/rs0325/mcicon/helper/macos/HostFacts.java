@@ -11,7 +11,7 @@ import java.util.UUID;
 record HostFacts(long uid,String hostBindingSha256,String bootSessionId,long memoryBytes,int cpus,String osVersion) {
     static HostFacts read(Path probe,Commands commands,JsonNode descriptor,String hostId) throws IOException {
         Commands.Result result=commands.capture(List.of(probe.toString(),"--host-salt",hostId),Duration.ofSeconds(5));
-        if(result.exit()!=0)throw new IOException("macOS能力の読取に失敗しました");
+        MacRuntime.requireZero(result,"macOS能力の読取");
         return parse(MacFiles.JSON.readTree(result.stdout()),descriptor);
     }
     static HostFacts parse(JsonNode value,JsonNode descriptor) throws IOException {
