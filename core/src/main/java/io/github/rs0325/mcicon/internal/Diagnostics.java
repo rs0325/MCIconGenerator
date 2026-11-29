@@ -63,7 +63,9 @@ public final class Diagnostics {
             String expected=launch.javaHashes().get(minimum);
             var hash=command("worker_java_hash",launch,List.of("run","--rm","--platform","linux/amd64","--network","none","--entrypoint","sha256sum",image,executable),45,token);
             token.check();
-            if(java.major()!=minimum||expected==null||!hash.check().passed()||!hash.stdout().equals(expected+"  "+executable+"\n"))throw new McIconException("MANAGED_RUNTIME_INVALID","管理Javaのmajor/hashがdescriptorと一致しません",1);
+            if(java.major()!=minimum||expected==null)throw new McIconException("MANAGED_RUNTIME_INVALID","管理Javaのmajorがdescriptorと一致しません（major "+java.major()+"、期待 "+minimum+"）",1);
+            if(!hash.check().passed())throw new McIconException("MANAGED_RUNTIME_INVALID","管理Javaのhash確認に失敗しました: "+hash.check().detail(),1);
+            if(!hash.stdout().equals(expected+"  "+executable+"\n"))throw new McIconException("MANAGED_RUNTIME_INVALID","管理Javaのhashがdescriptorと一致しません（stdout: "+hash.stdout().strip().replaceAll("\\s+"," ")+"）",1);
         }
         return java;
     }

@@ -58,7 +58,12 @@ class WorkerLaunchTest {
         for(String mode:List.of("tail","before","stderr-only","wrong-path","extra","leading-space","crlf","no-newline","wrong-hash","overflow","nonzero","wrong-major","version-stdout")) {
             WorkerLaunch launch=new WorkerLaunch(List.of(helper.toString(),"docker","--"),Map.of("MCICON_CASE",mode),options.dockerImage(),hash,Map.of(21,hash),Map.of());
             if(Set.of("tail","before").contains(mode))assertEquals(21,Diagnostics.workerJava(options,options.dockerImage(),21,new CancellationToken(),launch).major());
-            else assertEquals(mode.equals("version-stdout")?"WORKER_JAVA_UNAVAILABLE":"MANAGED_RUNTIME_INVALID",assertThrows(McIconException.class,()->Diagnostics.workerJava(options,options.dockerImage(),21,new CancellationToken(),launch),mode).code());
+            else {
+                var failure=assertThrows(McIconException.class,()->Diagnostics.workerJava(options,options.dockerImage(),21,new CancellationToken(),launch),mode);
+                assertEquals(mode.equals("version-stdout")?"WORKER_JAVA_UNAVAILABLE":"MANAGED_RUNTIME_INVALID",failure.code(),mode);
+                String reason=switch(mode){case "nonzero"->"管理Javaのhash確認に失敗しました: Process exited with code 7";case "wrong-major"->"majorがdescriptorと一致しません（major 25、期待 21）";case "wrong-hash"->"hashがdescriptorと一致しません（stdout: bad /opt/java/java21/bin/java）";default->"";};
+                assertTrue(failure.getMessage().contains(reason),failure.getMessage());
+            }
         }
         assertTrue(Files.readString(log).contains("rm -f mcicon-doctor-"));
     }
